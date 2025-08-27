@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  role         String
+  createdAt    DateTime @default(now())
+  sales        Sale[]   // <— back-relation utk Sale.cashier
+}
+
+model Product {
+  id         String    @id @default(cuid())
+  name       String
+  category   String?
+  brand      String?
+  basePrice  Int
+  hasSerial  Boolean   @default(false)
+  variants   Variant[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model Variant {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id])
+  color      String?
+  storage    String?
+  sku        String?  @unique
+  barcode    String?  @unique
+  serials    SerialNumber[]
+  ledger     StockLedger[]
+  saleItems  SaleItem[]  // <— back-relation utk SaleItem.variant
+  mac        Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model SerialNumber {
+  id         String    @id @default(cuid())
+  variantId  String
+  variant    Variant   @relation(fields: [variantId], references: [id])
+  imei       String    @unique
+  status     String    @default("IN_STOCK")
+  saleItem   SaleItem? @relation(fields: [saleItemId], references: [id])
+  saleItemId String?
+}
+
+model StockLedger {
+  id        String   @id @default(cuid())
+  ts        DateTime @default(now())
+  variantId String
+  variant   Variant  @relation(fields: [variantId], references: [id])
+  qty       Int
+  type      String
+  refId     String?
+  unitCost  Int?
+}
+
+model Sale {
+  id        String     @id @default(cuid())
+  number    String     @unique
+  date      DateTime   @default(now())
+  cashierId String
+  cashier   User       @relation(fields: [cashierId], references: [id])
+  subtotal  Int
+  discount  Int        @default(0)
+  tax       Int        @default(0)
+  total     Int
+  status    String     @default("FINAL")
+  items     SaleItem[]
+  payments  Payment[]
+}
+
+model SaleItem {
+  id        String   @id @default(cuid())
+  saleId    String
+  sale      Sale     @relation(fields: [saleId], references: [id])
+  variantId String
+  variant   Variant  @relation(fields: [variantId], references: [id])
+  qty       Int
+  price     Int
+  discount  Int      @default(0)
+  serials   SerialNumber[]
+}
+
+model Payment {
+  id      String   @id @default(cuid())
+  saleId  String
+  sale    Sale     @relation(fields: [saleId], references: [id])
+  method  String
+  amount  Int
+  ref     String?
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  ts        DateTime @default(now())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  before    String?
+  after     String?
+}
+
+model Config {
+  id       Int    @id @default(1)
+  cogsMode String @default("FIFO")
+}

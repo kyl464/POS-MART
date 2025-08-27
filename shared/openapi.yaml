@@ -1,0 +1,308 @@
+openapi: 3.0.3
+info:
+  title: POS Local Server API
+  version: 0.1.0
+servers:
+  - url: http://pos.local:4000
+    description: Local network
+  - url: http://localhost:4000
+    description: Dev
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        code: { type: string }
+        message: { type: string }
+
+    # ---- Core value objects
+    MoneyInt:
+      type: integer
+      description: Rupiah as integer
+      example: 3000000
+
+    PaymentMethod:
+      type: string
+      enum: [CASH, QRIS, TRANSFER, EDC, CICILAN_OTHER]
+
+    SaleStatus:
+      type: string
+      enum: [PENDING, FINAL, NEEDS_ACTION]
+
+    SerialStatus:
+      type: string
+      enum: [IN_STOCK, SOLD, RETURNED]
+
+    # ---- Auth
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string }
+    LoginResponse:
+      type: object
+      properties:
+        token: { type: string }
+        role:
+          type: string
+          enum: [ADMIN, KASIR]
+
+    # ---- Sync: Push/Pull
+    SaleItemInput:
+      type: object
+      required: [variantId, qty, price]
+      properties:
+        variantId: { type: string, example: VAR-S23-256-BLK }
+        qty: { type: integer, minimum: 1, example: 1 }
+        price: { $ref: '#/components/schemas/MoneyInt' }
+        discount: { $ref: '#/components/schemas/MoneyInt', default: 0 }
+        serials:
+          type: array
+          items: { type: string, description: IMEI }
+          description: Required for HP items
+
+    PaymentInput:
+      type: object
+      required: [method, amount]
+      properties:
+        method: { $ref: '#/components/schemas/PaymentMethod' }
+        amount: { $ref: '#/components/schemas/MoneyInt' }
+        ref: { type: string, description: External reference (QR/EDC), nullable: true }
+
+    SaleCreateData:
+      type: object
+      required: [sale, items, payments]
+      properties:
+        sale:
+          type: object
+          required: [localId, number, date, cashierId, subtotal, total]
+          properties:
+            localId: { type: string, example: sale-local-001 }
+            number: { type: string, example: TEMP-20250827-001 }
+            date: { type: string, format: date-time }
+            cashierId: { type: string }
+            subtotal: { $ref: '#/components/schemas/MoneyInt' }
+            discount: { $ref: '#/components/schemas/MoneyInt', default: 0 }
+            tax: { $ref: '#/components/schemas/MoneyInt', default: 0 }
+            total: { $ref: '#/components/schemas/MoneyInt' }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SaleItemInput' }
+        payments:
+          type: array
+          items: { $ref: '#/components/schemas/PaymentInput' }
+
+    StockAdjustData:
+      type: object
+      required: [variantId, qty]
+      properties:
+        variantId: { type: string }
+        qty: { type: integer, example: 10, description: Positive or negative }
+        reason: { type: string, example: initial }
+        unitCost: { $ref: '#/components/schemas/MoneyInt', nullable: true }
+
+    SerialAddData:
+      type: object
+      required: [variantId, serials]
+      properties:
+        variantId: { type: string }
+        serials:
+          type: array
+          items:
+            type: object
+            required: [imei]
+            properties:
+              imei: { type: string }
+
+    Mutation:
+      type: object
+      required: [clientMutationId, type, ts, data]
+      properties:
+        clientMutationId: { type: string, example: cmid-9f1a }
+        type:
+          type: string
+          enum: [SALE_CREATE, STOCK_ADJUST, SERIAL_ADD, EXCHANGE_CREATE]
+        ts: { type: string, format: date-time }
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/SaleCreateData'
+            - $ref: '#/components/schemas/StockAdjustData'
+            - $ref: '#/components/schemas/SerialAddData'
+          discriminator:
+            propertyName: type
+
+    PushRequest:
+      type: object
+      required: [clientId, clientTime, mutations]
+      properties:
+        clientId: { type: string, example: android-kasir-01 }
+        clientTime: { type: string, format: date-time }
+        mutations:
+          type: array
+          items: { $ref: '#/components/schemas/Mutation' }
+
+    AppliedResult:
+      type: object
+      required: [clientMutationId, status]
+      properties:
+        clientMutationId: { type: string }
+        status: { type: string, enum: [OK, ERROR] }
+        code: { type: string, nullable: true }
+        message: { type: string, nullable: true }
+        serverSaleId: { type: string, nullable: true }
+        serverNumber: { type: string, nullable: true }
+
+    PushResponse:
+      type: object
+      properties:
+        ack: { type: boolean }
+        applied:
+          type: array
+          items: { $ref: '#/components/schemas/AppliedResult' }
+        cursor: { type: string, format: date-time }
+        serverTime: { type: string, format: date-time }
+
+    Product:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string, nullable: true }
+        brand: { type: string, nullable: true }
+        basePrice: { $ref: '#/components/schemas/MoneyInt' }
+        hasSerial: { type: boolean }
+
+    Variant:
+      type: object
+      properties:
+        id: { type: string }
+        productId: { type: string }
+        color: { type: string, nullable: true }
+        storage: { type: string, nullable: true }
+        sku: { type: string, nullable: true }
+        barcode: { type: string, nullable: true }
+
+    Price:
+      type: object
+      properties:
+        variantId: { type: string }
+        price: { $ref: '#/components/schemas/MoneyInt' }
+        updatedAt: { type: string, format: date-time }
+
+    StockSnapshot:
+      type: object
+      properties:
+        variantId: { type: string }
+        availableQty: { type: integer }
+        updatedAt: { type: string, format: date-time }
+
+    SerialDelta:
+      type: object
+      properties:
+        imei: { type: string }
+        variantId: { type: string }
+        status: { $ref: '#/components/schemas/SerialStatus' }
+
+    Config:
+      type: object
+      properties:
+        cogsMode:
+          type: string
+          enum: [FIFO, AVERAGE]
+
+    PullResponse:
+      type: object
+      properties:
+        cursor: { type: string, format: date-time }
+        products:
+          type: array
+          items: { $ref: '#/components/schemas/Product' }
+        variants:
+          type: array
+          items: { $ref: '#/components/schemas/Variant' }
+        prices:
+          type: array
+          items: { $ref: '#/components/schemas/Price' }
+        stock:
+          type: array
+          items: { $ref: '#/components/schemas/StockSnapshot' }
+        serialsDelta:
+          type: array
+          items: { $ref: '#/components/schemas/SerialDelta' }
+        config: { $ref: '#/components/schemas/Config' }
+
+paths:
+  /health:
+    get:
+      summary: Healthcheck
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+
+  /auth/login:
+    post:
+      summary: Login to get JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: JWT token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '400': { description: Missing creds, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '401': { description: Invalid login, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /sync/push:
+    post:
+      security: [ { bearerAuth: [] } ]
+      summary: Push offline mutations (outbox) to server
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PushRequest' }
+      responses:
+        '200':
+          description: Ack + results
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PushResponse' }
+        '401': { description: Unauthorized, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: Conflict (IMEI duplicate, stock negative), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: Validation error, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /sync/pull:
+    get:
+      security: [ { bearerAuth: [] } ]
+      summary: Pull delta since cursor
+      parameters:
+        - in: query
+          name: since
+          required: false
+          schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Delta data
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PullResponse' }
+        '401': { description: Unauthorized, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }

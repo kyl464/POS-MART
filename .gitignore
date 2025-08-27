@@ -1,0 +1,29 @@
+# 1) Buat .gitignore yang benar (abaikan node_modules dsb)
+cat > .gitignore <<'EOF'
+# Node / Next
+**/node_modules/
+**/.next/
+**/.vercel/
+**/dist/
+**/build/
+*.log
+
+# Android
+POSAPP/.gradle/
+POSAPP/build/
+POSAPP/captures/
+POSAPP/local.properties
+*.keystore
+*.jks
+*.apk
+
+# OS/IDE
+.idea/
+.DS_Store
+Thumbs.db
+
+# Env & DB
+**/.env
+**/.env.*
+server/prisma/dev.db
+EOF
