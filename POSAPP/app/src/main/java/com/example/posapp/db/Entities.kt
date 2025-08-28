@@ -44,3 +44,12 @@ data class OutboxEntity(
     val clientMutationId: String,
     val status: String // PENDING / SENT / ERROR
 )
+
+@Entity(tableName = "cart")
+data class CartItemEntity(
+    @PrimaryKey val variantId: String,  // 1 baris/variant di cart
+    val productId: String,
+    val name: String,
+    val price: Long,
+    val qty: Int
+)

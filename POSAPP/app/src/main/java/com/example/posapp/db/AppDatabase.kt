@@ -11,9 +11,10 @@ import androidx.room.RoomDatabase
         VariantEntity::class,
         PriceEntity::class,
         StockEntity::class,
-        OutboxEntity::class
+        OutboxEntity::class,
+        CartItemEntity::class
     ],
-    version = 1,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -22,4 +23,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun priceDao(): PriceDao
     abstract fun stockDao(): StockDao
     abstract fun outboxDao(): OutboxDao
+    abstract fun cartDao(): CartDao
 }

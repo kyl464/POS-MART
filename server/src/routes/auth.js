@@ -1,3 +1,5 @@
+// src/routes/auth.js
+
 import bcrypt from "bcryptjs";
 import { prisma } from "../prisma.js";
 
@@ -18,5 +20,13 @@ export function registerAuth(app) {
       { expiresIn: "12h" }
     );
     return reply.send({ token, role: u.role });
+  });
+
+  app.get("/auth/users", async (_req, reply) => {
+    const users = await prisma.user.findMany({
+      select: { username: true, role: true },
+      orderBy: { username: "asc" },
+    });
+    return reply.send(users);
   });
 }

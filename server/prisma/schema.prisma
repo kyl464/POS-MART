@@ -93,12 +93,14 @@ model SaleItem {
 }
 
 model Payment {
-  id      String   @id @default(cuid())
-  saleId  String
-  sale    Sale     @relation(fields: [saleId], references: [id])
-  method  String
-  amount  Int
-  ref     String?
+  id        String   @id @default(cuid())
+  sale      Sale     @relation(fields: [saleId], references: [id])
+  saleId    String
+  method    String
+  amount    Int
+  ref       String?
+  proofUrl  String?   // ⬅️ baru
+  createdAt DateTime  @default(now())
 }
 
 model AuditLog {

@@ -11,10 +11,17 @@ private val Context.syncDS by preferencesDataStore(name = "sync_store")
 
 class SyncStore(private val context: Context) {
     private val CURSOR = stringPreferencesKey("cursor")
-
+    private val LAST_USER = stringPreferencesKey("last_user")
     val cursorFlow: Flow<String?> = context.syncDS.data.map { it[CURSOR] }
+    val lastUserFlow: Flow<String?> = context.syncDS.data.map { it[LAST_USER] }
 
     suspend fun setCursor(cursor: String) {
         context.syncDS.edit { it[CURSOR] = cursor }
+    }
+
+    suspend fun setLastUser(username: String?) {
+        context.syncDS.edit { prefs ->
+            if (username == null) prefs.remove(LAST_USER) else prefs[LAST_USER] = username
+        }
     }
 }

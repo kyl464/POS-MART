@@ -18,7 +18,7 @@ object ServiceLocator {
     @Volatile private var syncStore: SyncStore? = null
 
     fun provideRepository(context: Context): Repository {
-        val appDb = db ?: Room.databaseBuilder(context, AppDatabase::class.java, "pos.db").build().also { db = it }
+        val appDb = db ?: Room.databaseBuilder(context, AppDatabase::class.java, "pos.db").fallbackToDestructiveMigration().build().also { db = it }
         val api = Network.api(baseUrl = "http://10.0.2.2:4000") // emulator → localhost
         val jStore = jwtStore ?: JwtStore(context.applicationContext).also { jwtStore = it }
         val sStore = syncStore ?: SyncStore(context.applicationContext).also { syncStore = it }

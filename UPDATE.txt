@@ -1,0 +1,4 @@
+1. saat masuk dashboard setelah login, auto sync biar gausa klik2 dlu sync now nya
+2. sync akan otomatis setiap 10 menit jadi gaharus mencet sync now terus untuk sync
+3. untuk bayar itu jangan berbentuk input number jadi bisa milih full 
+atau custom kalo full jadi valuenya sama kaya total pricenya kalo custom kita bisa input sendiri bayar berapa, bgitu
