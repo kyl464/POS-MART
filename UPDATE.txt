@@ -2,3 +2,14 @@
 2. sync akan otomatis setiap 10 menit jadi gaharus mencet sync now terus untuk sync
 3. untuk bayar itu jangan berbentuk input number jadi bisa milih full 
 atau custom kalo full jadi valuenya sama kaya total pricenya kalo custom kita bisa input sendiri bayar berapa, bgitu
+
+
+
+
+
+
+
+BUG:
+1. misal produk A ada imeinya trus saya klik lihat imei dia aka muncul list  imei dari produk A setelah itu saya keluar dan klik 
+lihat imei produk B ternyata saat kebuka, data imeinya tidak terupdate, masih ada list imei produk A
+tapi saat saya klik cari tanpa parameter searchnya ia baru ke update. jadi seprti tidak update

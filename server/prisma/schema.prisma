@@ -26,6 +26,7 @@ model Product {
   variants   Variant[]
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
+  isActive   Boolean   @default(true)
 }
 
 model Variant {
@@ -38,10 +39,11 @@ model Variant {
   barcode    String?  @unique
   serials    SerialNumber[]
   ledger     StockLedger[]
-  saleItems  SaleItem[]  // <— back-relation utk SaleItem.variant
+  saleItems  SaleItem[] 
   mac        Int?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+  isActive   Boolean  @default(true)
 }
 
 model SerialNumber {

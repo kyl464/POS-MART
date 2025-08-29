@@ -21,25 +21,24 @@ class JwtStore(context: Context) {
         val ROLE  = stringPreferencesKey("role")
     }
 
-    // observe token & role
+
     val tokenFlow: Flow<String?> = appContext.jwtDataStore.data.map { it[TOKEN] }
     val roleFlow:  Flow<String?> = appContext.jwtDataStore.data.map { it[ROLE] }
 
-    // set/hapus token
+
     suspend fun setToken(token: String?) {
         appContext.jwtDataStore.edit { prefs ->
             if (token == null) prefs.remove(TOKEN) else prefs[TOKEN] = token
         }
     }
 
-    // set/hapus role  <-- inilah yang sebelumnya “unresolved”
+
     suspend fun setRole(role: String?) {
         appContext.jwtDataStore.edit { prefs ->
             if (role == null) prefs.remove(ROLE) else prefs[ROLE] = role
         }
     }
 
-    // optional helper
     suspend fun clear() {
         appContext.jwtDataStore.edit { it.clear() }
     }

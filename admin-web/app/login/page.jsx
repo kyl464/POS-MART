@@ -21,6 +21,8 @@ export default function LoginPage() {
       }
       const data = await res.json();
       localStorage.setItem("token", data.token);
+      localStorage.setItem("username", username);
+      if (data?.role) localStorage.setItem("role", data.role);
       window.location.href = "/dashboard";
     } catch (e) {
       setErr(e.message);

@@ -12,12 +12,12 @@ import retrofit2.http.DELETE
 import retrofit2.http.PATCH
 
 
-// REQUEST: cursor opsional (null saat pertama kali). Moshi akan kirim {} jika null (itu oke).
+
 data class SyncPullRequest(val cursor: String? = null)
 data class UserLiteDto(val username: String, val role: String)
 
 
-// RESPONSE DTOs (samakan dengan backend)
+
 data class ProductDto(val id: String, val name: String, val hasSerial: Boolean, val updatedAt: Long)
 data class VariantDto(val id: String, val productId: String, val name: String)
 data class PriceDto(val variantId: String, val price: Long)
@@ -29,7 +29,7 @@ data class LoginResponse(val token: String, val role: String)
 data class OkResp(val ok: Boolean)
 data class CreateUserRequest(val username: String, val password: String, val role: String)
 data class UpdateUserRequest(val password: String? = null, val role: String? = null)
-// kalau serialsDelta belum dipakai, buat generic biar fleksibel
+
 typealias SerialDeltaDto = Map<String, Any?>
 
 data class SyncPullResponse(
@@ -69,7 +69,7 @@ interface ApiService {
     suspend fun login(@Body body: LoginRequest): LoginResponse
     @POST("/sync/pull")
     suspend fun pull(
-        @Header("Authorization") bearer: String?,   // <— TAMBAH
+        @Header("Authorization") bearer: String?,
         @Body body: SyncPullRequest
     ): SyncPullResponse
 
