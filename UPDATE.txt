@@ -1,10 +1,9 @@
-1. saat masuk dashboard setelah login, auto sync biar gausa klik2 dlu sync now nya
-2. sync akan otomatis setiap 10 menit jadi gaharus mencet sync now terus untuk sync
+1. saat masuk dashboard setelah login, auto sync biar gausa klik2 dlu sync now nya(ANDROID)
+2. sync akan otomatis setiap 10 menit jadi gaharus mencet sync now terus untuk sync(ANDROID)
 3. untuk bayar itu jangan berbentuk input number jadi bisa milih full 
-atau custom kalo full jadi valuenya sama kaya total pricenya kalo custom kita bisa input sendiri bayar berapa, bgitu
-
-
-
+atau custom kalo full jadi valuenya sama kaya total pricenya kalo custom kita bisa input sendiri bayar berapa, bgitu(ANDROID)
+4. backup database ketika tersambung ke internet client -> server -> database cloud(menghindari jika ada kerusakan di server)
+5. Inline edit untuk produk gudang
 
 
 
@@ -12,4 +11,4 @@ atau custom kalo full jadi valuenya sama kaya total pricenya kalo custom kita bi
 BUG:
 1. misal produk A ada imeinya trus saya klik lihat imei dia aka muncul list  imei dari produk A setelah itu saya keluar dan klik 
 lihat imei produk B ternyata saat kebuka, data imeinya tidak terupdate, masih ada list imei produk A
-tapi saat saya klik cari tanpa parameter searchnya ia baru ke update. jadi seprti tidak update
+tapi saat saya klik cari tanpa parameter searchnya ia baru ke update. jadi seprti tidak update (CLEAR)

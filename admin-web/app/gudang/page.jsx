@@ -4,6 +4,7 @@ import AdminShell from "../components/AdminShell";
 import Btn from "../components/Btn";
 
 export default function GudangPage() {
+  const nfID = useMemo(() => new Intl.NumberFormat("id-ID"), []);
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [q, setQ] = useState("");
@@ -251,7 +252,7 @@ export default function GudangPage() {
                     <td className="px-4 py-2">{p.category || "-"}</td>
                     <td className="px-4 py-2 text-right">
                       <InlinePrice
-                        value={p.basePrice}
+                        value={nfID.format(Number(p.basePrice ?? 0))}
                         onSave={(v) => onEditPrice(p.id, v)}
                       />
                     </td>

@@ -6,6 +6,7 @@ import { registerAuth } from "./routes/auth.js";
 import { syncPlugin } from "./routes/sync.js";
 import fastifyStatic from "@fastify/static";
 import path from "node:path";
+import { prisma } from "./prisma.js";
 
 const app = Fastify({ logger: true });
 
@@ -25,7 +26,28 @@ registerAuth(app);
 // semua route /sync/** butuh token (diatur di plugin)
 await app.register(syncPlugin, { prefix: "/sync" });
 
-// JANGAN definisikan route lain di sini untuk /sync/pull
+// --- Global error handler → catat ke AuditLog sebagai ERROR
+app.setErrorHandler(async (err, req, reply) => {
+  app.log.error(err);
+  try {
+    await prisma.auditLog.create({
+      data: {
+        userId: req.user?.sub ?? null,
+        action: "ERROR",
+        entity: "Server",
+        entityId: `${req.method} ${req.url}`,
+        before: req.body ? JSON.stringify(req.body).slice(0, 2000) : null,
+        after: JSON.stringify({
+          status: err.statusCode || 500,
+          message: err.message,
+        }),
+      },
+    });
+  } catch (_) {
+    /* ignore */
+  }
+  reply.code(err.statusCode || 500).send({ error: "Internal Server Error" });
+});
 
 const port = Number(process.env.PORT || 4000);
 await app.listen({ port, host: "0.0.0.0" });

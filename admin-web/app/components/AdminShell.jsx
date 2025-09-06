@@ -2,12 +2,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import NotificationBell from "./NotificationBell";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: DashIcon },
   { href: "/gudang", label: "Gudang", icon: BoxIcon },
   { href: "/logs", label: "Mutasi & Log", icon: ActivityIcon },
   { href: "/users", label: "Kelola User", icon: UsersIcon },
+  { href: "/requests", label: "Requests", icon: RequestIcon },
 ];
 
 export default function AdminShell({ title = "POS Admin", children }) {
@@ -17,11 +19,14 @@ export default function AdminShell({ title = "POS Admin", children }) {
   const [collapsed, setCollapsed] = useState(false);
   const [username, setUsername] = useState("");
   const [online, setOnline] = useState(true);
+  const [token, setToken] = useState("");
+  const [reqPending, setReqPending] = useState(0);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     setCollapsed(localStorage.getItem("navCollapsed") === "1");
     setUsername(localStorage.getItem("username") || "");
+    setToken(localStorage.getItem("token") || "");
   }, []);
 
   useEffect(() => {
@@ -35,12 +40,43 @@ export default function AdminShell({ title = "POS Admin", children }) {
       }
     };
     ping();
-    const id = setInterval(ping, 10000);
+    const id = setInterval(ping, 5000);
     return () => {
       alive = false;
       clearInterval(id);
     };
   }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    let alive = true;
+    const controller = new AbortController();
+
+    const loadBadge = async () => {
+      try {
+        const r = await fetch(
+          "/api/sync/admin/requests?status=PENDING&page=1&pageSize=1",
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+            signal: controller.signal,
+          }
+        );
+        const d = await r.json().catch(() => ({}));
+        if (alive) setReqPending(Number(d?.total || 0));
+      } catch {
+        if (alive) setReqPending(0); // abaikan error
+      }
+    };
+
+    loadBadge();
+    const id = setInterval(loadBadge, 1000);
+    return () => {
+      alive = false;
+      controller.abort();
+      clearInterval(id);
+    };
+  }, [token]);
 
   const toggle = () => {
     setCollapsed((v) => {
@@ -97,12 +133,18 @@ export default function AdminShell({ title = "POS Admin", children }) {
               <Link
                 key={href}
                 href={href}
-                className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm hover:bg-slate-50
-                 ${active ? "bg-slate-100 text-slate-900" : "text-slate-600"}`}
+                className={`relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm hover:bg-slate-50
+                ${active ? "bg-slate-100 text-slate-900" : "text-slate-600"}`}
                 title={label}
               >
                 <Icon className="w-4 h-4 shrink-0" />
                 {!collapsed && <span className="truncate">{label}</span>}
+                {href === "/requests" && reqPending > 0 && (
+                  <span
+                    title={`${reqPending} pending`}
+                    className="absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500"
+                  />
+                )}
               </Link>
             );
           })}
@@ -134,6 +176,8 @@ export default function AdminShell({ title = "POS Admin", children }) {
               >
                 {online ? "Online" : "Offline"}
               </span>
+              <NotificationBell />
+
               <button
                 onClick={logout}
                 className="px-3 py-2 border rounded-md text-sm hover:bg-slate-50"
@@ -208,6 +252,18 @@ function UsersIcon(props) {
     <svg viewBox="0 0 24 24" fill="none" {...props}>
       <path
         d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm10 14v-2a4 4 0 0 0-3-3.87M17 3a4 4 0 0 1 0 8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
+function RequestIcon(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" {...props}>
+      <path
+        d="M7 3h10a2 2 0 0 1 2 2v14l-4-3H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"
         stroke="currentColor"
         strokeWidth="1.5"
       />

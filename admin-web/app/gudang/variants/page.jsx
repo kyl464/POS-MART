@@ -172,6 +172,36 @@ export default function VariantsPage() {
       setBusy(false);
     }
   };
+  const onSetOverride = async (id, value) => {
+    setErr("");
+    setBusy(true);
+    try {
+      await authFetch(`/api/sync/admin/variants/${id}/price-override`, {
+        method: "PATCH",
+        body: JSON.stringify({ priceOverride: Number(value) }),
+      });
+      await load();
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const onClearOverride = async (id) => {
+    setErr("");
+    setBusy(true);
+    try {
+      await authFetch(`/api/sync/admin/variants/${id}/price-override`, {
+        method: "PATCH",
+        body: JSON.stringify({ priceOverride: null }),
+      });
+      await load();
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const onDelete = async (id) => {
     if (!confirm("Nonaktifkan varian ini?")) return;
@@ -311,6 +341,12 @@ export default function VariantsPage() {
     }
   };
 
+  const fmtID = (n) => {
+    const num = Number(n ?? 0);
+    if (!Number.isFinite(num)) return "0";
+    return num.toLocaleString("id-ID");
+  };
+
   return (
     <AdminShell title="Gudang — Variants">
       {!ready ? (
@@ -363,6 +399,7 @@ export default function VariantsPage() {
                   <th className="text-left px-4 py-2">Storage</th>
                   <th className="text-left px-4 py-2">SKU</th>
                   <th className="text-left px-4 py-2">Barcode</th>
+                  <th className="text-right px-4 py-2">Price (override)</th>
                   <th className="text-center px-4 py-2">Stock</th>
                   <th className="text-center px-4 py-2">IMEI</th>
                   <th className="px-4 py-2">Actions</th>
@@ -393,6 +430,15 @@ export default function VariantsPage() {
                       <InlineEdit
                         value={v.barcode || ""}
                         onSave={(val) => onEdit(v.id, { barcode: val || null })}
+                      />
+                    </td>
+
+                    <td className="px-4 py-2 text-right">
+                      <InlinePriceOverride
+                        value={v.effectivePrice ?? 0}
+                        hasOverride={!!v.hasOverride}
+                        onSave={(val) => onSetOverride(v.id, val)}
+                        onClear={() => onClearOverride(v.id)}
                       />
                     </td>
                     <td className="px-4 py-2 text-center">{v.stockQty ?? 0}</td>
@@ -443,7 +489,7 @@ export default function VariantsPage() {
                   <tr>
                     <td
                       className="px-4 py-6 text-center text-slate-500"
-                      colSpan={7}
+                      colSpan={8}
                     >
                       Tidak ada data
                     </td>
@@ -786,6 +832,69 @@ function InlineEdit({ value, onSave }) {
           setV(value || "");
         }}
         className="px-2 py-1 border rounded"
+      >
+        X
+      </button>
+    </span>
+  );
+}
+
+function InlinePriceOverride({ value, hasOverride, onSave, onClear }) {
+  const [v, setV] = useState(String(value ?? 0));
+  const [edit, setEdit] = useState(false);
+  useEffect(() => setV(String(value ?? 0)), [value]);
+  const fmt = useMemo(() => new Intl.NumberFormat("id-ID"), []);
+  if (!edit)
+    return (
+      <span className="inline-flex items-center gap-2">
+        <span
+          onDoubleClick={() => setEdit(true)}
+          className="cursor-pointer hover:underline font-semibold"
+          title="Double-click to edit"
+        >
+          {fmt.format(Number(value ?? 0))}
+        </span>
+        {hasOverride && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
+            override
+          </span>
+        )}
+      </span>
+    );
+
+  return (
+    <span className="inline-flex items-center gap-2">
+      <input
+        type="number"
+        value={v}
+        onChange={(e) => setV(e.target.value)}
+        className="w-28 px-2 py-1 border rounded"
+      />
+      <button
+        className="px-2 py-1 border rounded"
+        onClick={() => {
+          setEdit(false);
+          onSave(Number(v)); // biarin server yang validasi min 0
+        }}
+      >
+        OK
+      </button>
+      <button
+        className="px-2 py-1 border rounded"
+        onClick={() => {
+          setEdit(false);
+          onClear();
+        }}
+        title="Clear override (use product base price)"
+      >
+        Clear
+      </button>
+      <button
+        className="px-2 py-1 border rounded"
+        onClick={() => {
+          setEdit(false);
+          setV(String(value ?? 0));
+        }}
       >
         X
       </button>

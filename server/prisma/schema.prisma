@@ -41,6 +41,7 @@ model Variant {
   ledger     StockLedger[]
   saleItems  SaleItem[] 
   mac        Int?
+  priceOverride Int?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
   isActive   Boolean  @default(true)
@@ -120,3 +121,21 @@ model Config {
   id       Int    @id @default(1)
   cogsMode String @default("FIFO")
 }
+
+
+
+model ChangeRequest {
+  id           String   @id @default(cuid())
+  ts           DateTime @default(now())
+  createdBy    String?
+  action       String
+  entity       String
+  entityId     String?
+  payload      String?
+  status       String   @default("PENDING")
+  reviewedBy   String?
+  reviewedAt   DateTime?
+  decisionNote String?
+  appliedAt    DateTime?
+}
+
